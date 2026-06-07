@@ -1796,20 +1796,23 @@ function broadcast(data) {
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────
-function getLocalIP() {
-  const SKIP = /virtualbox|vmware|vethernet|loopback|hyper-v/i;
+function getLocalIPs() {
+  const SKIP = /virtualbox|vmware|vethernet|loopback|hyper-v|tun|tap/i;
   const nets = networkInterfaces();
+  const found = [];
   for (const name of Object.keys(nets)) {
     if (SKIP.test(name)) continue;
     for (const net of nets[name]) {
-      if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.')) return net.address;
+      if (net.family === 'IPv4' && !net.internal && !net.address.startsWith('169.')) {
+        found.push({ name, address: net.address });
+      }
     }
   }
-  return 'localhost';
+  return found;
 }
 
 httpServer.listen(PORT, '0.0.0.0', () => {
-  const ip = getLocalIP();
+  const ips = getLocalIPs();
   console.log('');
   console.log('========================================');
   console.log('  Game server is running!');
@@ -1819,7 +1822,13 @@ httpServer.listen(PORT, '0.0.0.0', () => {
   console.log(`  http://localhost:${PORT}`);
   console.log('');
   console.log('  On OTHER devices on your WiFi open:');
-  console.log(`  http://${ip}:${PORT}`);
+  if (ips.length === 0) {
+    console.log('  http://localhost:' + PORT + '  (no LAN IP found)');
+  } else {
+    for (const { name, address } of ips) {
+      console.log(`  http://${address}:${PORT}  (${name})`);
+    }
+  }
   console.log('');
   console.log('  Keep this window open while playing.');
   console.log('  Close this window to stop the server.');
