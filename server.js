@@ -1808,6 +1808,8 @@ function getLocalIPs() {
       }
     }
   }
+  // prefer 10.0.0.x (WiFi subnet) first
+  found.sort((a, b) => (b.address.startsWith('10.0.0.') ? 1 : 0) - (a.address.startsWith('10.0.0.') ? 1 : 0));
   return found;
 }
 
